@@ -1,0 +1,12 @@
+AuthorName: PetalNet
+Categories:
+  - Navigation
+License: GPL-3.0-only
+SourceCode: https://github.com/PetalNet/roam
+IssueTracker: https://github.com/PetalNet/roam/issues
+Name: Roam
+Summary: Simple mock location: pick a point, walk a route or steer a joystick
+Description: |
+  Roam sets your phone's location with Android's mock location feature: a point on the map,
+  a route at walking to driving speed, or a floating joystick. No ads, accounts or analytics.
+AllowedAPKSigningKeys: e9d6c0eefad65f1263035b13140d482de627421ef69f7cce32a13a5da80d42fa

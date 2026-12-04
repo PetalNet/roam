@@ -1,0 +1,1 @@
+First release: map, search, coordinate paste, saved places and routes, joystick overlay, routes with loop and back-and-forth, GPX import, Tasker plugin and broadcast intents.

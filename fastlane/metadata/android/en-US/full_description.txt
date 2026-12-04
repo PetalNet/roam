@@ -1,0 +1,17 @@
+Roam sets your phone's location for testing and for fun, using Android's built-in mock location feature. No ads, no accounts, no analytics, no subscriptions.
+
+<b>What it does</b>
+<ul>
+<li>Pick a point on an OpenStreetMap map, search for a place (Nominatim), or paste coordinates and map links</li>
+<li>A floating joystick that works over other apps</li>
+<li>Routes: tap waypoints or import a GPX file, choose a speed (walk, run, bike, car or your own), and run once, in a loop, or back and forth</li>
+<li>Saved places, saved routes and recent locations</li>
+<li>A notification with Stop while Roam is active</li>
+<li>Tasker and Locale plugin, plus broadcast intents for automation</li>
+</ul>
+
+<b>How it works</b>
+Roam feeds the GPS, network and fused location providers through Android's test provider API. Choose Roam under Developer options → Select mock location app; the first-run setup walks you through it. Apps can still see that a location is mocked: Roam does not hide that, does not need root and contains no game-specific tricks.
+
+<b>Network use</b>
+Only map tiles from tile.openstreetmap.org and searches you submit to nominatim.openstreetmap.org.

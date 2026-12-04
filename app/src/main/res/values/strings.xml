@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Roam</string>
+    <string name="channel_mocking">Mock location</string>
+    <string name="notif_point">Roam is holding a mock location</string>
+    <string name="notif_route">Roam is walking %1$s</string>
+    <string name="notif_joystick">Roam joystick is on</string>
+    <string name="notif_starting">Starting…</string>
+    <string name="route">a route</string>
+    <string name="stop">Stop</string>
+    <string name="joystick_on">Joystick</string>
+    <string name="joystick_off">Hide joystick</string>
+    <string name="error_not_mock_app">Roam isn\'t the mock location app. Choose it in Developer options → Select mock location app.</string>
+    <string name="error_no_overlay">Allow Roam to display over other apps to use the joystick.</string>
+    <string name="plugin_action">Roam</string>
+    <string name="plugin_condition">Roam is mocking</string>
+    <string name="condition_blurb">Roam is feeding a mock location</string>
+    <string name="permission_control_label">control Roam\'s mock location</string>
+    <string name="permission_control_description">Lets the app set, move and stop Roam\'s fake location.</string>
+</resources>

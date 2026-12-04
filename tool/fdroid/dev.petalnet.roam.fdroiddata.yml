@@ -1,0 +1,28 @@
+Categories:
+  - Navigation
+License: GPL-3.0-only
+AuthorName: PetalNet
+SourceCode: https://github.com/PetalNet/roam
+IssueTracker: https://github.com/PetalNet/roam/issues
+Changelog: https://github.com/PetalNet/roam/releases
+
+AutoName: Roam
+
+RepoType: git
+Repo: https://github.com/PetalNet/roam.git
+Binaries: https://github.com/PetalNet/roam/releases/download/v%v/roam-%v.apk
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    subdir: app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: e9d6c0eefad65f1263035b13140d482de627421ef69f7cce32a13a5da80d42fa
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

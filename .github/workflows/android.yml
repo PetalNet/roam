@@ -1,0 +1,98 @@
+name: Android
+
+# Runs on the shared self-hosted builder, so only trusted refs run here:
+# pushes to main and release tags. No pull_request trigger, on purpose.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'PetalNet/roam'
+    runs-on: [self-hosted, petalnet, worker]
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    env:
+      GRADLE_OPTS: -Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs=-Xmx1536m -Dorg.gradle.daemon=false
+      # The release certificate; the build fails if the secret holds a different key.
+      CERT_SHA256: e9d6c0eefad65f1263035b13140d482de627421ef69f7cce32a13a5da80d42fa
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare JDK and Android SDK
+        env:
+          JDK: ${{ vars.ROAM_JDK21 }}
+        run: |
+          export ANDROID_HOME="$RUNNER_TOOL_CACHE/roam/android-sdk"
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then
+            curl -fsSL -o "$RUNNER_TEMP/clt.zip" https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+            python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$RUNNER_TEMP/clt.zip" "$RUNNER_TEMP/clt"
+            chmod -R +x "$RUNNER_TEMP/clt/cmdline-tools/bin"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            mv "$RUNNER_TEMP/clt/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          export PATH="$JDK/bin:$PATH:/run/current-system/sw/bin"
+          # DynamicUser's passwd home isn't the writable HOME provided by the unit.
+          export JAVA_TOOL_OPTIONS="-Duser.home=$HOME -Djava.net.preferIPv4Stack=true"
+          yes | "$manager" --licenses >/dev/null || test "${PIPESTATUS[1]}" = 0
+          "$manager" 'platforms;android-37.2' 'build-tools;36.1.0' >/dev/null
+          printf 'ANDROID_HOME=%s\nJAVA_HOME=%s\nJAVA_TOOL_OPTIONS=%s\n' "$ANDROID_HOME" "$JDK" "$JAVA_TOOL_OPTIONS" >> "$GITHUB_ENV"
+          printf '%s\n' "$JDK/bin" /run/current-system/sw/bin >> "$GITHUB_PATH"
+
+      - name: Unit tests and release build
+        run: ./gradlew testDebugUnitTest lintRelease assembleRelease
+
+      - name: Sign and verify
+        env:
+          KEYSTORE: ${{ secrets.ROAM_KEYSTORE_B64 }}
+          PASSWORD: ${{ secrets.ROAM_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/roam.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$key"
+          signer=(java -Xmx256m -jar "$ANDROID_HOME/build-tools/36.1.0/lib/apksigner.jar")
+          version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/roam-$version-unsigned.apk"
+          "${signer[@]}" sign --ks "$key" --ks-key-alias roam --ks-pass env:PASSWORD --out "dist/roam-$version.apk" "dist/roam-$version-unsigned.apk"
+          "${signer[@]}" verify --print-certs "dist/roam-$version.apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $CERT_SHA256"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF#refs/tags/v}" != "$version" ]]; then
+            echo "tag $GITHUB_REF does not match versionName $version" >&2; exit 1
+          fi
+          (cd dist && sha256sum *.apk)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: roam-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: roam-apk
+      - name: Attach the signed APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Roam ${TAG#v}" --notes-file /dev/null
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber roam-*.apk
