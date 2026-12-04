@@ -24,6 +24,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The embedded git revision would make the APK depend on how the tree was checked out.
+            vcsInfo.include = false
         }
     }
 
