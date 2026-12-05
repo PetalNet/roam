@@ -1,0 +1,25 @@
+name: Check
+
+# Pull requests build on GitHub-hosted runners only: no secrets, no lab builder.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' >/dev/null
+      - name: Unit tests, lint and release build
+        run: ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease
